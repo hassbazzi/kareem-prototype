@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kareem | Chats & Tasks Prototype</title>
+
+  <!-- PharmaForce font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Iconify for icons -->
+  <script src="https://code.iconify.design/iconify-icon/1.0.7/iconify-icon.min.js"></script>
+
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+
+<body class="mode-chats">
+  <!-- NAVIGATION BAR -->
+  <nav class="navbar">
+    <div class="navbar-container">
+      <div class="navbar-left">
+        <div class="navbar-brand">
+          <a href="/" class="navbar-logo-link">
+            <img src="./PharmaForce logo.svg" alt="PharmaForce logo" height="50" class="navbar-logo" />
+          </a>
+        </div>
+        <div class="navbar-spacer"></div>
+      </div>
+      
+      <div class="navbar-right">
+        <ul class="navbar-nav">
+          <!-- Organization Dropdown -->
+          <li class="navbar-item">
+            <a href="#" class="navbar-icon-link">
+              <img src="https://placehold.co/24x24" alt="Organization" class="navbar-icon" />
+            </a>
+            <div class="navbar-dropdown" role="menu" aria-hidden="true">
+              <div class="navbar-dropdown-content">
+                <div class="navbar-dropdown-search">
+                  <input type="text" value="" class="navbar-dropdown-input" placeholder="Search organizations..." />
+                </div>
+                <div class="navbar-dropdown-list">
+                  <button type="button" role="menuitem" class="navbar-dropdown-item is-active">
+                    <p> Ascension Health-Florida (ASC_FL)</p>
+                  </button>
+                  <button type="button" role="menuitem" class="navbar-dropdown-item">
+                    <p> Ascension- Indiana (ASC-INDI)</p>
+                  </button>
+                  <button type="button" role="menuitem" class="navbar-dropdown-item">
+                    <p> Ascension-Texas (ASC_TXS)</p>
+                  </button>
+                  <button type="button" role="menuitem" class="navbar-dropdown-item">
+                    <p> Blue Ridge Medical Center, Inc. (BRMC)</p>
+                  </button>
+                  <button type="button" role="menuitem" class="navbar-dropdown-item">
+                    <p> Duffy Health Center, Inc. (DHCI)</p>
+                  </button>
+                  <button type="button" role="menuitem" class="navbar-dropdown-item">
+                    <p> ELBERT MEMORIAL HOSPITAL (EMH)</p>
+                  </button>
+                  <button type="button" role="menuitem" class="navbar-dropdown-item">
+                    <p> International Falls Memorial Hospital dba Rainy Lake Medical Center (RLMC)</p>
+                  </button>
+                  <button type="button" role="menuitem" class="navbar-dropdown-item">
+                    <p> JOHN D ARCHBOLD MEMORIAL HOSPITAL (JAMH)</p>
+                  </button>
+                  <button type="button" role="menuitem" class="navbar-dropdown-item">
+                    <p> METROPOLITAN COMMUNITY HEALTH (MCHACHC)</p>
+                  </button>
+                  <button type="button" role="menuitem" class="navbar-dropdown-item">
+                    <p> Metropolitan Hospital (METPH)</p>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </li>
+          
+          <!-- Notifications -->
+          <li class="navbar-item">
+            <a href="#" class="navbar-icon-link">
+              <img src="https://placehold.co/24x24" alt="Notifications" class="navbar-icon" />
+            </a>
+          </li>
+          
+          <!-- Export Dropdown -->
+          <li class="navbar-item">
+            <a href="#" class="navbar-icon-link">
+              <img src="https://placehold.co/24x24" alt="Export" class="navbar-icon" />
+            </a>
+            <div class="navbar-dropdown navbar-dropdown-export" role="menu" aria-hidden="true">
+              <button tabindex="0" role="menuitem" class="navbar-dropdown-item">
+                <div class="navbar-dropdown-export-header">
+                  <span class="navbar-dropdown-export-title">Export Notifications</span>
+                  <span role="link" class="navbar-dropdown-export-link">View All</span>
+                </div>
+              </button>
+            </div>
+          </li>
+          
+          <!-- User Profile Dropdown -->
+          <li class="navbar-item">
+            <a href="#" class="navbar-icon-link">
+              <img src="https://placehold.co/24x24" alt="User Profile" class="navbar-icon" />
+            </a>
+            <div class="navbar-dropdown navbar-dropdown-profile" role="menu" aria-hidden="true">
+              <button tabindex="0" role="menuitem" class="navbar-dropdown-item">
+                <div class="navbar-profile-content">
+                  <div id="circle-avatar" class="navbar-profile-avatar">H</div>
+                  <h5 class="navbar-profile-name">Hassan Bazzi</h5>
+                  <div class="navbar-profile-menu">
+                    <div role="button" tabindex="0" class="navbar-profile-menu-item">
+                      <small>User Guide</small>
+                    </div>
+                  </div>
+                  <div class="navbar-profile-actions">
+                    <div role="button" tabindex="0" class="btn btn-primary navbar-profile-logout">
+                      <small>Logout</small>
+                    </div>
+                  </div>
+                </div>
+              </button>
+            </div>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <!-- NAVIGATION SIDEBAR -->
+  <div class="nav-sidebar-container">
+    <aside 
+      id="nav-sidebar" 
+      class="nav-sidebar"
+    >
+      <nav class="nav-sidebar-nav">
+        <ul class="nav-sidebar-list">
+          
+          <!-- Contract Pharmacy 2.0 -->
+          <li class="nav-sidebar-item-wrapper">
+            <a 
+              href="#" 
+              class="nav-sidebar-item"
+            >
+              <span class="nav-sidebar-icon">
+                <iconify-icon icon="lucide:building-2"></iconify-icon>
+              </span>
+              <span class="nav-sidebar-text">Contract Pharmacy 2.0</span>
+            </a>
+          </li>
+
+          <!-- Split Billing 3.0 -->
+          <li class="nav-sidebar-item-wrapper">
+            <a 
+              href="#" 
+              class="nav-sidebar-item"
+            >
+              <span class="nav-sidebar-icon">
+                <iconify-icon icon="lucide:receipt"></iconify-icon>
+              </span>
+              <span class="nav-sidebar-text">Split Billing 3.0</span>
+            </a>
+          </li>
+
+          <!-- ClaimsConnect -->
+          <li class="nav-sidebar-item-wrapper">
+            <a 
+              href="#" 
+              class="nav-sidebar-item"
+            >
+              <span class="nav-sidebar-icon">
+                <iconify-icon icon="lucide:link"></iconify-icon>
+              </span>
+              <span class="nav-sidebar-text">ClaimsConnect</span>
+            </a>
+          </li>
+
+          <!-- Case Management -->
+          <li class="nav-sidebar-item-wrapper">
+            <a 
+              href="#" 
+              class="nav-sidebar-item"
+            >
+              <span class="nav-sidebar-icon">
+                <iconify-icon icon="lucide:briefcase"></iconify-icon>
+              </span>
+              <span class="nav-sidebar-text">Case Management</span>
+            </a>
+          </li>
+
+          <!-- Financial Management -->
+          <li class="nav-sidebar-item-wrapper">
+            <a 
+              href="#" 
+              class="nav-sidebar-item"
+            >
+              <span class="nav-sidebar-icon">
+                <iconify-icon icon="lucide:dollar-sign"></iconify-icon>
+              </span>
+              <span class="nav-sidebar-text">Financial Management</span>
+            </a>
+          </li>
+
+        </ul>
+      </nav>
+    </aside>
+  </div>
+
+  <div class="app">
+    <!-- LEFT SIDEBAR -->
+    <aside class="sidebar-left">
+      <div class="sidebar-header">
+        <div class="brand">
+          <img src="./Kareem logo cut.png" alt="Kareem" class="brand-mark" />
+          <div class="brand-name">
+            <div class="brand-title">Kareem</div>
+            <div class="brand-subtitle">PharmaForce</div>
+          </div>
+        </div>
+
+        <div class="mode-toggle" role="tablist" aria-label="Mode Toggle">
+          <button id="btnChats" class="toggle-btn is-active" type="button">Chats</button>
+          <button id="btnTasks" class="toggle-btn" type="button">Tasks</button>
+        </div>
+      </div>
+
+      <div class="sidebar-section">
+        <div class="sidebar-section-title">
+          <span id="leftTitle">Chats</span>
+
+          <button id="btnNewItem" class="icon-btn" type="button" aria-label="New Item">
+            <span class="icon">+</span>
+          </button>
+        </div>
+
+        <div id="leftList" class="list"></div>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="hint">
+          Nightly runs generate Tasks automatically.<br />
+          Chats are tied to your recent work.
+        </div>
+      </div>
+    </aside>
+
+    <!-- CENTER CONTENT -->
+    <main class="content">
+      <header class="content-header">
+        <div class="content-title">
+          <div class="title-row">
+            <h1 id="centerTitle">Chats</h1>
+            <span id="centerBadge" class="badge">Active</span>
+          </div>
+          <div id="centerSubtitle" class="subtitle">
+            Continue a conversation with Kareem, or start a new chat.
+          </div>
+        </div>
+
+      </header>
+
+      <section id="centerBody" class="content-body">
+        <!-- Filled by JS -->
+      </section>
+
+      <footer class="composer">
+        <div class="composer-inner">
+          <input id="composerInput" class="composer-input" type="text" placeholder="Message Kareem…" />
+          <button id="btnSend" class="btn btn-primary composer-send" type="button" aria-label="Send">
+            Send
+          </button>
+        </div>
+        <div class="composer-meta">
+          Press Enter to send • Shift+Enter for a new line (prototype)
+        </div>
+      </footer>
+    </main>
+
+    <!-- RIGHT SIDEBAR (Tasks Mode Only) -->
+    <aside class="sidebar-right" aria-label="Task Panel">
+      <div class="right-header">
+        <div class="right-title">Task Panel</div>
+        <div class="right-subtitle">Steps & Files</div>
+      </div>
+
+      <div class="right-section">
+        <div class="right-section-title">Steps</div>
+        <div id="stepsList" class="steps"></div>
+      </div>
+
+      <div class="right-section">
+        <div class="right-section-title">Files</div>
+        <div id="filesList" class="files"></div>
+      </div>
+    </aside>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
