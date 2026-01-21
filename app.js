@@ -11,19 +11,27 @@ const centerTitle = document.getElementById("centerTitle");
 const centerSubtitle = document.getElementById("centerSubtitle");
 const centerBody = document.getElementById("centerBody");
 const centerBadge = document.getElementById("centerBadge");
+const contentHeader = document.querySelector(".content-header");
 
 const stepsList = document.getElementById("stepsList");
 const filesList = document.getElementById("filesList");
 
 const composerInput = document.getElementById("composerInput");
 const btnSend = document.getElementById("btnSend");
+const composer = document.querySelector(".composer");
 
-let mode = "chats"; // "chats" | "tasks"
+const suggestedPrompts = [
+  // "Explain my replenishment variance",
+  // "What tasks need my attention?",
+  // "Help me prepare for an audit"
+];
+
+let mode = "welcome"; // "welcome" | "chats" | "tasks"
 
 let chats = [
-  { id: "c1", title: "Explain replenishment variance", meta: "Yesterday" },
-  { id: "c2", title: "Help with duplicate Medicaid flags", meta: "2 days ago" },
-  { id: "c3", title: "Audit-ready program summary", meta: "Last week" },
+  { id: "c1", title: "Check data feeds status", meta: "Yesterday" },
+  { id: "c2", title: "Analyze claims fallout reasons", meta: "2 days ago" },
+  { id: "c3", title: "Analyze negative 340B accumulations", meta: "Last week" },
 ];
 
 let tasks = {
@@ -118,11 +126,93 @@ let tasks = {
         tasks: []
       }
     }
+  },
+  "pbm": {
+    label: "PBM",
+    icon: "lucide:shield-check",
+    expanded: false,
+    statuses: {
+      new: {
+        label: "New",
+        expanded: true,
+        tasks: []
+      },
+      "in-progress": {
+        label: "In-Progress",
+        expanded: true,
+        tasks: [
+          {
+            id: "pbm-ip1",
+            title: "Onboard Amazon Pharmacy into your 340B contract pharmacy network",
+            meta: "Low priority",
+            steps: [
+              { text: "Identify the high-dollar Amazon Pharmacy claims", meta: "Flag top claims by ingredient cost + potential 340B savings; confirm the dispensing pharmacy is Amazon Pharmacy.", done: true },
+              { text: "Confirm Amazon Pharmacy is not currently in the covered entity's contract pharmacy network", meta: "Check current contract pharmacy roster / OPAIS active list for this covered entity + parent org.", done: true },
+              { text: "Quantify opportunity + decide scope", meta: "Estimate recoverable savings (by drug/NDC, payor mix, claim volume); decide if this is mail-order only or includes specialty channel.", done: false },
+              { text: "Collect onboarding identifiers and contacts", meta: "Gather pharmacy NPI/NCPDP/NABP/DEA, remittance identifiers, contracting contact, and preferred claim routing method.", done: false },
+              { text: "Draft and execute a 340B Pharmacy Services Agreement (contract pharmacy agreement)", meta: "Define dispensing fees, data exchange, audit rights, replenishment model, compliance responsibilities, effective dates.", done: false },
+            ],
+            files: [
+              { name: "amazon_pharmacy_high_dollar_claims.csv", type: "Generated" },
+              { name: "amazon_pharmacy_340b_opportunity_summary.md", type: "Generated" },
+              { name: "amazon_pharmacy_pharmacy_services_agreement_draft.md", type: "Draft" },
+            ],
+          },
+          {
+            id: "pbm-ip2",
+            title: "Review formulary change opportunity for high-cost specialty drugs",
+            meta: "High priority",
+            steps: [
+              { text: "Identify high-cost drugs with $30,000+ per fill", meta: "Analyze claims data to flag specialty drugs costing approximately $30,000 per fill or dispense.", done: true },
+              { text: "Analyze utilization patterns and total plan spend", meta: "Calculate total annual spend, member count, and frequency of fills for identified high-cost drugs.", done: true },
+              { text: "Research alternative products available at lower cost", meta: "Identify generics, biosimilars, or therapeutic alternatives with comparable efficacy and lower plan cost.", done: true },
+              { text: "Compare clinical efficacy and safety profiles", meta: "Review clinical evidence, FDA approvals, and safety data for alternatives vs. current high-cost drugs.", done: false },
+              { text: "Quantify potential cost savings opportunity", meta: "Calculate projected annual savings if members transition to lower-cost alternatives, accounting for utilization patterns.", done: false },
+              { text: "Review findings with Pharmacy & Therapeutics (P&T) committee", meta: "Present analysis and recommendations for formulary changes or utilization management strategies.", done: false },
+              { text: "Recommend formulary changes or utilization management", meta: "Propose specific formulary tier changes, prior authorization requirements, or step therapy protocols.", done: false },
+            ],
+            files: [
+              { name: "high_cost_drug_utilization_analysis.csv", type: "Generated" },
+              { name: "formulary_alternative_comparison.md", type: "Generated" },
+              { name: "cost_savings_projection.md", type: "Generated" },
+              { name: "formulary_change_recommendation.md", type: "Draft" },
+            ],
+          }
+        ]
+      },
+      completed: {
+        label: "Completed",
+        expanded: false,
+        tasks: []
+      }
+    }
+  },
+  "pharmacy-management": {
+    label: "Pharmacy Management",
+    icon: "lucide:database",
+    expanded: false,
+    statuses: {
+      new: {
+        label: "New",
+        expanded: true,
+        tasks: []
+      },
+      "in-progress": {
+        label: "In-Progress",
+        expanded: true,
+        tasks: []
+      },
+      completed: {
+        label: "Completed",
+        expanded: false,
+        tasks: []
+      }
+    }
   }
 };
 
-let activeChatId = chats[0]?.id || null;
-let activeTaskId = "cp-n1"; // First task in Contract Pharmacy > New
+let activeChatId = null;  // null = show default state, user must explicitly select
+let activeTaskId = null;  // null = show default state, user must explicitly select
 
 // Helper function to find a task by ID across all sections and statuses
 function findTaskById(taskId) {
@@ -135,6 +225,18 @@ function findTaskById(taskId) {
   return null;
 }
 
+function updateComposerVisibility() {
+  // Hide composer in tasks mode when no task is selected
+  // Welcome mode hides composer via CSS, so we don't set inline styles for it
+  if (mode === "tasks" && activeTaskId === null) {
+    composer.style.display = "none";
+  } else if (mode !== "welcome") {
+    // Show composer in chats mode or when a task is selected
+    // Remove inline style to let CSS handle welcome mode
+    composer.style.display = "";
+  }
+}
+
 function updateCenterHeader() {
   if (mode === "chats") {
     const chat = chats.find((c) => c.id === activeChatId);
@@ -144,9 +246,10 @@ function updateCenterHeader() {
       // Hide badge in Chats mode - no active flag for chats
       centerBadge.style.display = "none";
     } else {
-      // Fallback to generic text if no chat is selected
-      centerTitle.textContent = "Chats";
-      centerSubtitle.textContent = "Continue a conversation with Kareem, or start a new chat.";
+      // Empty header content when no chat is selected in chats mode
+      // Keep header visible to maintain layout spacing
+      centerTitle.textContent = "";
+      centerSubtitle.textContent = "";
       centerBadge.style.display = "none";
     }
   } else {
@@ -158,19 +261,21 @@ function updateCenterHeader() {
       centerBadge.textContent = task.meta || "New";
       centerBadge.style.display = "";
     } else {
-      // Fallback to generic text if no task is selected
-      centerTitle.textContent = "Tasks";
-      centerSubtitle.textContent = "Work with Kareem to complete queued program tasks.";
-      centerBadge.textContent = "New";
-      centerBadge.style.display = "";
+      // Empty header content when no task is selected in tasks mode
+      // Keep header visible to maintain layout spacing
+      centerTitle.textContent = "";
+      centerSubtitle.textContent = "";
+      centerBadge.style.display = "none";
     }
   }
+  updateComposerVisibility();
 }
 
 function setMode(newMode) {
   mode = newMode;
 
-  // Body class controls right panel slide + center expansion
+  // Body class controls layout and right panel slide
+  body.classList.toggle("mode-welcome", mode === "welcome");
   body.classList.toggle("mode-chats", mode === "chats");
   body.classList.toggle("mode-tasks", mode === "tasks");
 
@@ -180,14 +285,17 @@ function setMode(newMode) {
 
   // Left title + composer placeholder
   if (mode === "chats") {
-    leftTitle.textContent = "Chats";
+    leftTitle.textContent = "New Chat";
+    leftTitle.style.display = "";
+    btnNewItem.style.display = "";
     btnNewItem.setAttribute("aria-label", "New Chat");
     composerInput.placeholder = "Message Kareem…";
-  } else {
-    leftTitle.textContent = "Tasks";
-    btnNewItem.setAttribute("aria-label", "New Task");
-    composerInput.placeholder = "Ask Kareem about this task…";
+  } else if (mode === "tasks") {
+    leftTitle.style.display = "none";
+    btnNewItem.style.display = "none";
+    composerInput.placeholder = "Get help from Kareem to complete this task…";
   }
+  // Welcome mode doesn't need left title/composer updates since sidebar is hidden
 
   updateCenterHeader();
   renderLeftList();
@@ -217,12 +325,13 @@ function renderLeftList() {
         renderLeftList();
         renderCenter();
         renderRightPanel();
+        updateComposerVisibility();
       });
 
       leftList.appendChild(div);
     });
   } else {
-    // Hierarchical rendering for tasks
+    // Flattened rendering for tasks - no status subsections
     Object.entries(tasks).forEach(([sectionKey, section]) => {
       const sectionDiv = document.createElement("div");
       sectionDiv.className = "task-section";
@@ -232,15 +341,29 @@ function renderLeftList() {
       const totalCount = Object.values(section.statuses)
         .reduce((sum, status) => sum + status.tasks.length, 0);
 
+      // Collect all tasks from all statuses, sorted by status priority (new → in-progress → completed)
+      const allTasks = [];
+      const statusOrder = ['new', 'in-progress', 'completed'];
+      statusOrder.forEach(statusKey => {
+        if (section.statuses[statusKey]) {
+          section.statuses[statusKey].tasks.forEach(task => {
+            allTasks.push({ ...task, status: statusKey, statusLabel: section.statuses[statusKey].label });
+          });
+        }
+      });
+
+      // Auto-expand sections that have tasks by default (unless user explicitly collapsed them)
+      const shouldExpand = totalCount > 0 && !section._userCollapsed ? true : section.expanded;
+
       sectionDiv.innerHTML = `
-        <button class="task-section-header ${section.expanded ? 'is-expanded' : ''}">
+        <button class="task-section-header ${shouldExpand ? 'is-expanded' : ''}">
           <iconify-icon icon="lucide:chevron-down" class="section-chevron"></iconify-icon>
           <iconify-icon icon="${section.icon}" class="section-icon"></iconify-icon>
           <span class="section-label">${section.label}</span>
           <span class="section-count">${totalCount}</span>
         </button>
         <div class="task-section-content">
-          ${renderStatusSubsections(sectionKey, section.statuses)}
+          ${allTasks.map(task => renderTaskItem(task)).join('')}
         </div>
       `;
 
@@ -251,74 +374,283 @@ function renderLeftList() {
       leftList.appendChild(sectionDiv);
     });
 
-    // Add click handlers for subsection headers and task items
-    addSubsectionHandlers();
+    // Add click handlers for task items
+    addTaskItemHandlers();
   }
-}
-
-function renderStatusSubsections(sectionKey, statuses) {
-  return Object.entries(statuses).map(([statusKey, status]) => `
-    <div class="task-subsection" data-section="${sectionKey}" data-status="${statusKey}">
-      <button class="task-subsection-header ${status.expanded ? 'is-expanded' : ''}">
-        <iconify-icon icon="lucide:chevron-down" class="subsection-chevron"></iconify-icon>
-        <span class="subsection-label">${status.label}</span>
-        <span class="subsection-count">${status.tasks.length}</span>
-      </button>
-      <div class="task-subsection-content">
-        ${status.tasks.map(task => renderTaskItem(task)).join('')}
-      </div>
-    </div>
-  `).join('');
 }
 
 function renderTaskItem(task) {
   const isActive = task.id === activeTaskId;
+  const statusKey = task.status || 'new';
+  const statusLabel = task.statusLabel || 'New';
+  const statusClass = `status-${statusKey === 'in-progress' ? 'in-progress' : statusKey}`;
+  
   return `
     <div class="list-item ${isActive ? 'is-active' : ''}" data-task-id="${task.id}">
-      <div class="list-title">${task.title}</div>
+      <div class="list-item-header">
+        <div class="list-title">${task.title}</div>
+        <span class="task-status-badge ${statusClass}">${statusLabel}</span>
+      </div>
       <div class="list-meta">${task.meta}</div>
     </div>
   `;
 }
 
 function toggleSection(sectionKey) {
-  tasks[sectionKey].expanded = !tasks[sectionKey].expanded;
+  const section = tasks[sectionKey];
+  const totalCount = Object.values(section.statuses)
+    .reduce((sum, status) => sum + status.tasks.length, 0);
+  
+  section.expanded = !section.expanded;
+  
+  // Track if user explicitly collapsed a section with tasks
+  if (!section.expanded && totalCount > 0) {
+    section._userCollapsed = true;
+  } else if (section.expanded) {
+    section._userCollapsed = false;
+  }
+  
   renderLeftList();
 }
 
-function toggleSubsection(sectionKey, statusKey) {
-  tasks[sectionKey].statuses[statusKey].expanded =
-    !tasks[sectionKey].statuses[statusKey].expanded;
-  renderLeftList();
-}
-
-function addSubsectionHandlers() {
-  // Subsection header click handlers
-  document.querySelectorAll('.task-subsection-header').forEach(header => {
-    header.addEventListener('click', (e) => {
-      const subsection = header.closest('.task-subsection');
-      const sectionKey = subsection.dataset.section;
-      const statusKey = subsection.dataset.status;
-      toggleSubsection(sectionKey, statusKey);
-    });
-  });
-
+function addTaskItemHandlers() {
   // Task item click handlers
-  document.querySelectorAll('.task-subsection-content .list-item').forEach(item => {
+  document.querySelectorAll('.task-section-content .list-item').forEach(item => {
     item.addEventListener('click', () => {
       activeTaskId = item.dataset.taskId;
       updateCenterHeader();
       renderLeftList();
       renderCenter();
       renderRightPanel();
+      updateComposerVisibility();
     });
   });
+}
+
+// Helper function to get total pending task count
+function getPendingTaskCount() {
+  let count = 0;
+  for (const section of Object.values(tasks)) {
+    for (const [statusKey, status] of Object.entries(section.statuses)) {
+      if (statusKey !== "completed") {
+        count += status.tasks.length;
+      }
+    }
+  }
+  return count;
+}
+
+// Helper function to count tasks by specific status
+function countTasksByStatus(statusKey) {
+  let count = 0;
+  for (const section of Object.values(tasks)) {
+    if (section.statuses[statusKey]) {
+      count += section.statuses[statusKey].tasks.length;
+    }
+  }
+  return count;
+}
+
+// Helper function to get task summary statistics
+function getTaskSummaryStats() {
+  const newCount = countTasksByStatus("new");
+  const inProgressCount = countTasksByStatus("in-progress");
+  const completedCount = countTasksByStatus("completed");
+  const pendingCount = newCount + inProgressCount;
+  
+  return {
+    new: newCount,
+    inProgress: inProgressCount,
+    completed: completedCount,
+    pending: pendingCount
+  };
+}
+
+// Helper function to get featured tasks for preview (prioritize high-priority, then new, then in-progress)
+function getFeaturedTasks(maxCount = 3) {
+  const allTasks = [];
+  
+  // Collect all tasks with their section and status info
+  for (const [sectionKey, section] of Object.entries(tasks)) {
+    for (const [statusKey, status] of Object.entries(section.statuses)) {
+      if (statusKey !== "completed") {
+        status.tasks.forEach(task => {
+          allTasks.push({
+            ...task,
+            sectionKey,
+            sectionLabel: section.label,
+            sectionIcon: section.icon,
+            status: statusKey,
+            statusLabel: status.label
+          });
+        });
+      }
+    }
+  }
+  
+  // Sort by priority (High > Low) and then by status (New > In-Progress)
+  allTasks.sort((a, b) => {
+    // First, prioritize by priority (High priority comes first)
+    const priorityOrder = { "High priority": 0, "Low priority": 1, "New": 2 };
+    const aPriority = priorityOrder[a.meta] ?? 2;
+    const bPriority = priorityOrder[b.meta] ?? 2;
+    if (aPriority !== bPriority) {
+      return aPriority - bPriority;
+    }
+    
+    // Then by status (New > In-Progress)
+    const statusOrder = { "new": 0, "in-progress": 1 };
+    const aStatus = statusOrder[a.status] ?? 1;
+    const bStatus = statusOrder[b.status] ?? 1;
+    return aStatus - bStatus;
+  });
+  
+  // Return top N tasks
+  return allTasks.slice(0, maxCount);
+}
+
+// Render task summary section for welcome screen
+function renderTaskSummary(stats, featuredTasks) {
+  // Don't show summary if there are no featured tasks
+  if (featuredTasks.length === 0) {
+    return '';
+  }
+
+  const taskCardsHTML = featuredTasks.map(task => {
+    const completedSteps = task.steps.filter(s => s.done).length;
+    const totalSteps = task.steps.length;
+    const progressPercent = totalSteps > 0 ? Math.round((completedSteps / totalSteps) * 100) : 0;
+    const priorityClass = task.meta === "High priority" ? "priority-high" : task.meta === "Low priority" ? "priority-low" : "";
+    const priorityLabel = task.meta === "High priority" ? "High Priority" : task.meta === "Low priority" ? "Low Priority" : task.statusLabel;
+    
+    // Truncate title if too long
+    const displayTitle = task.title.length > 60 ? task.title.substring(0, 60) + "..." : task.title;
+    
+    // Get first step text for context
+    const firstStepText = task.steps.length > 0 ? task.steps[0].text : "";
+    const displayContext = firstStepText.length > 80 ? firstStepText.substring(0, 80) + "..." : firstStepText;
+
+    return `
+      <div class="task-preview-card" data-task-id="${task.id}">
+        <div class="task-preview-header">
+          <div class="task-preview-icon">
+            <iconify-icon icon="${task.sectionIcon}"></iconify-icon>
+          </div>
+          <div class="task-preview-meta">
+            <span class="task-preview-section">${task.sectionLabel}</span>
+            <span class="task-preview-priority ${priorityClass}">${priorityLabel}</span>
+          </div>
+        </div>
+        <h3 class="task-preview-title">${displayTitle}</h3>
+        ${displayContext ? `<p class="task-preview-context">${displayContext}</p>` : ''}
+        <div class="task-preview-progress">
+          <div class="task-preview-progress-bar">
+            <div class="task-preview-progress-fill" style="width: ${progressPercent}%"></div>
+          </div>
+          <span class="task-preview-progress-text">${completedSteps} of ${totalSteps} steps</span>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  return `
+    <div class="welcome-task-summary">
+      <div class="task-summary-header">
+        <h2 class="task-summary-title">Your Tasks at a Glance</h2>
+      </div>
+      <div class="task-summary-preview-wrapper">
+        <button class="carousel-nav-btn prev" aria-label="Previous tasks" disabled>
+          <iconify-icon icon="lucide:chevron-left"></iconify-icon>
+        </button>
+        <div class="task-summary-preview">
+          ${taskCardsHTML}
+        </div>
+        <button class="carousel-nav-btn next" aria-label="Next tasks">
+          <iconify-icon icon="lucide:chevron-right"></iconify-icon>
+        </button>
+      </div>
+    </div>
+  `;
 }
 
 function renderCenter() {
   centerBody.innerHTML = "";
 
+  if (mode === "welcome") {
+    const pendingTaskCount = getPendingTaskCount();
+    const stats = getTaskSummaryStats();
+    const featuredTasks = getFeaturedTasks(10); // Show all tasks (increased from 3 to ensure all are shown)
+    const taskSummaryHTML = renderTaskSummary(stats, featuredTasks);
+
+    centerBody.innerHTML = `
+      <div class="welcome-container">
+        <div class="welcome-content">
+          <img src="./Kareem logo cut.png" alt="Kareem" class="welcome-avatar" />
+
+          <h1 class="welcome-greeting">Hi Lynn, how can I help you today?</h1>
+
+          <div class="welcome-actions">
+            <button class="welcome-action" data-action="chats">
+              <iconify-icon icon="lucide:message-square"></iconify-icon>
+              View your chats
+            </button>
+            <button class="welcome-action" data-action="tasks">
+              <iconify-icon icon="lucide:list-checks"></iconify-icon>
+              See your tasks
+              ${pendingTaskCount > 0 ? `<span class="welcome-action-badge">${pendingTaskCount}</span>` : ''}
+            </button>
+          </div>
+
+          <div class="welcome-input-wrapper">
+            <input id="welcomeFileInput" type="file" style="display: none;" multiple />
+            <input
+              type="text"
+              class="welcome-input"
+              placeholder="Ask me anything..."
+              autofocus
+            />
+            <button id="btnWelcomeUpload" class="welcome-icon-btn" type="button" aria-label="Upload file" title="Upload file">
+              <iconify-icon icon="lucide:paperclip"></iconify-icon>
+            </button>
+            <button id="btnWelcomeVoice" class="welcome-icon-btn" type="button" aria-label="Voice input" title="Voice input">
+              <iconify-icon icon="lucide:mic"></iconify-icon>
+            </button>
+            <button class="btn btn-primary welcome-send">Send</button>
+          </div>
+
+          <div class="welcome-suggestions">
+            ${suggestedPrompts.map(prompt => `
+              <button class="welcome-suggestion">${prompt}</button>
+            `).join('')}
+          </div>
+
+          <div class="welcome-divider"></div>
+
+          ${taskSummaryHTML}
+        </div>
+      </div>
+    `;
+
+    attachWelcomeListeners();
+    return;
+  }
+
   if (mode === "chats") {
+    // Check if no chat is selected - show default state
+    if (!activeChatId) {
+      centerBody.innerHTML = `
+        <div class="default-state">
+          <div class="default-state-content">
+            <iconify-icon icon="lucide:message-square" class="default-state-icon"></iconify-icon>
+            <h2 class="default-state-title">Your Chats</h2>
+            <p class="default-state-subtitle">Select a conversation from the sidebar, or start a new one</p>
+          </div>
+        </div>
+      `;
+
+      return;
+    }
+
     // New chat UI with date separators, avatars, and action buttons
     const thread = document.createElement("div");
     thread.className = "thread";
@@ -611,8 +943,37 @@ function renderCenter() {
   // TASK mode center view - use same chat structure as Chat mode with back-and-forth conversation
   const task = findTaskById(activeTaskId);
 
+  // Check if no task is selected - show default state with stats
   if (!task) {
-    centerBody.innerHTML = '<div class="thread"><p>Select a task from the sidebar to get started.</p></div>';
+    const newCount = countTasksByStatus("new");
+    const inProgressCount = countTasksByStatus("in-progress");
+    const completedCount = countTasksByStatus("completed");
+
+    centerBody.innerHTML = `
+      <div class="default-state">
+        <div class="default-state-content">
+          <iconify-icon icon="lucide:list-checks" class="default-state-icon"></iconify-icon>
+          <h2 class="default-state-title">Your Tasks</h2>
+
+          <div class="default-state-stats">
+            <div class="stat-card stat-card-new">
+              <span class="stat-count">${newCount}</span>
+              <span class="stat-label">New</span>
+            </div>
+            <div class="stat-card stat-card-progress">
+              <span class="stat-count">${inProgressCount}</span>
+              <span class="stat-label">In Progress</span>
+            </div>
+            <div class="stat-card stat-card-completed">
+              <span class="stat-count">${completedCount}</span>
+              <span class="stat-label">Completed</span>
+            </div>
+          </div>
+
+          <p class="default-state-subtitle">Select a task from the sidebar to view details and work with Kareem</p>
+        </div>
+      </div>
+    `;
     return;
   }
 
@@ -998,6 +1359,155 @@ function renderCenter() {
         </div>
       </div>
     `;
+  } else if (task.id === "pbm-ip1") {
+    // Amazon Pharmacy 340B Network Onboarding task
+    thread.innerHTML = `
+      <p class="chat-date-separator">Today</p>
+
+      <div class="chat-message-bot">
+        <div class="chat-content">
+          <div class="action-indicator action-complete">
+            <iconify-icon icon="lucide:shield-check" class="action-icon"></iconify-icon>
+            <span class="action-text">Reviewing PBM claims for high-cost out-of-network fills...</span>
+            <iconify-icon icon="lucide:chevron-down" class="action-chevron"></iconify-icon>
+          </div>
+          
+          <h2>High-dollar claims at a non-network pharmacy</h2>
+          
+          <p>Kareem noticed several high-dollar pharmacy claims were filled at <strong>Amazon Pharmacy</strong>, which is <strong>not currently in your 340B contract pharmacy network</strong>.</p>
+          
+          <h3>Why this matters</h3>
+          <ul>
+            <li>When a pharmacy is not in your 340B contract pharmacy network (and not registered/active for your covered entity), those fills generally can't be processed as 340B contract pharmacy claims—so you may be missing 340B savings on high-cost prescriptions.</li>
+          </ul>
+          
+          <h3>What I checked (already completed)</h3>
+          <ul>
+            <li>Verified the dispensing pharmacy on the highest-cost claims is <strong>Amazon Pharmacy</strong>.</li>
+            <li>Cross-checked your current contract pharmacy roster and did not find Amazon Pharmacy listed for this covered entity.</li>
+          </ul>
+          
+          <h3>Next step (recommended)</h3>
+          <p>Consider adding Amazon Pharmacy to your 340B network by executing a <strong>340B Pharmacy Services Agreement (contract pharmacy agreement)</strong> so this dispensing channel can be incorporated into your contract pharmacy strategy.</p>
+
+          <div class="action-indicator action-complete" style="margin-top: 20px;">
+            <iconify-icon icon="lucide:list-checks" class="action-icon"></iconify-icon>
+            <span class="action-text">Updating your list of steps...</span>
+            <iconify-icon icon="lucide:chevron-down" class="action-chevron"></iconify-icon>
+          </div>
+
+          <p style="margin-top: 12px;">
+            Here's what I recommend doing next:
+          </p>
+          <ul>
+            <li><strong>Quantify opportunity + decide scope</strong> — Estimate recoverable savings (by drug/NDC, payor mix, claim volume); decide if this is mail-order only or includes specialty channel.</li>
+            <li><strong>Collect onboarding identifiers and contacts</strong> — Gather pharmacy NPI/NCPDP/NABP/DEA, remittance identifiers, contracting contact, and preferred claim routing method.</li>
+            <li><strong>Draft and execute a 340B Pharmacy Services Agreement (contract pharmacy agreement)</strong> — Define dispensing fees, data exchange, audit rights, replenishment model, compliance responsibilities, effective dates.</li>
+          </ul>
+          <p>
+            I've generated a summary of the high-dollar claims and an opportunity analysis to help guide your decision. Would you like me to draft a template agreement or help you identify the key stakeholders to involve in the contracting process?
+          </p>
+        </div>
+      </div>
+    `;
+  } else if (task.id === "pbm-ip2") {
+    // Formulary Change Opportunity task
+    thread.innerHTML = `
+      <p class="chat-date-separator">Today</p>
+
+      <div class="chat-message-bot">
+        <div class="chat-content">
+          <div class="action-indicator action-complete">
+            <iconify-icon icon="lucide:shield-check" class="action-icon"></iconify-icon>
+            <span class="action-text">Analyzing high-cost drug utilization and formulary alternatives...</span>
+            <iconify-icon icon="lucide:chevron-down" class="action-chevron"></iconify-icon>
+          </div>
+          
+          <h2>Formulary change opportunity: High-cost specialty drugs</h2>
+          
+          <p>Kareem noticed usage and dispenses of high-dollar drugs costing your plan approximately <strong>$30,000 per fill</strong>. I've identified several specialty medications with significant cost that may have lower-cost alternative products available.</p>
+          
+          <h3>Why this matters</h3>
+          <ul>
+            <li>High-cost specialty drugs represent a substantial portion of pharmacy benefit spend, and formulary optimization can deliver significant cost savings without compromising patient care.</li>
+            <li>Biosimilars, generics, and therapeutic alternatives may offer comparable clinical outcomes at substantially lower plan costs.</li>
+          </ul>
+          
+          <h3>What I found (already completed)</h3>
+          <ul>
+            <li>Identified <strong>3 specialty drugs</strong> with average cost per fill of $30,000 or higher: Stelara (ustekinumab), Enbrel (etanercept), and Humira (adalimumab).</li>
+            <li>Analyzed utilization patterns: These drugs account for <strong>$2.4M in annual plan spend</strong> across 80 member fills.</li>
+            <li>Researched available alternatives: Found biosimilar options with <strong>60-80% lower list prices</strong> and comparable clinical profiles.</li>
+          </ul>
+          
+          <h3>Key findings</h3>
+          <div class="table-wrapper">
+            <table>
+              <thead>
+                <tr>
+                  <th>Current Drug</th>
+                  <th>Cost per Fill</th>
+                  <th>Annual Fills</th>
+                  <th>Alternative Product</th>
+                  <th>Alternative Cost</th>
+                  <th>Potential Savings</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Stelara (ustekinumab)</td>
+                  <td>$30,450</td>
+                  <td>24</td>
+                  <td>Pyzchiva / Yesintek (biosimilars)</td>
+                  <td>$6,100</td>
+                  <td>$584,400</td>
+                </tr>
+                <tr>
+                  <td>Enbrel (etanercept)</td>
+                  <td>$31,200</td>
+                  <td>18</td>
+                  <td>Erelzi / Eticovo (biosimilars)</td>
+                  <td>$7,800</td>
+                  <td>$421,200</td>
+                </tr>
+                <tr>
+                  <td>Humira (adalimumab)</td>
+                  <td>$29,800</td>
+                  <td>38</td>
+                  <td>Cyltezo / Hyrimoz (biosimilars)</td>
+                  <td>$5,960</td>
+                  <td>$905,920</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          
+          <p><strong>Total potential annual savings: $1.91M</strong> (80% reduction in specialty drug spend for these products)</p>
+
+          <h3>Next step (recommended)</h3>
+          <p>Consider reviewing these alternative products with your Pharmacy & Therapeutics (P&T) committee to evaluate clinical appropriateness and develop a formulary change strategy that balances cost savings with patient care quality.</p>
+
+          <div class="action-indicator action-complete" style="margin-top: 20px;">
+            <iconify-icon icon="lucide:list-checks" class="action-icon"></iconify-icon>
+            <span class="action-text">Updating your list of steps...</span>
+            <iconify-icon icon="lucide:chevron-down" class="action-chevron"></iconify-icon>
+          </div>
+
+          <p style="margin-top: 12px;">
+            Here's what I recommend doing next:
+          </p>
+          <ul>
+            <li><strong>Compare clinical efficacy and safety profiles</strong> — Review clinical evidence, FDA approvals, and safety data for alternatives vs. current high-cost drugs to ensure therapeutic equivalence.</li>
+            <li><strong>Quantify potential cost savings opportunity</strong> — Calculate projected annual savings if members transition to lower-cost alternatives, accounting for utilization patterns and potential member impact.</li>
+            <li><strong>Review findings with Pharmacy & Therapeutics (P&T) committee</strong> — Present analysis and recommendations for formulary changes or utilization management strategies.</li>
+            <li><strong>Recommend formulary changes or utilization management</strong> — Propose specific formulary tier changes, prior authorization requirements, or step therapy protocols to guide member transitions.</li>
+          </ul>
+          <p>
+            I've generated detailed utilization analysis, alternative product comparisons, and cost savings projections. Would you like me to prepare a presentation for your P&T committee or help identify the clinical stakeholders who should review these recommendations?
+          </p>
+        </div>
+      </div>
+    `;
   } else {
     // Default rendering for other tasks
     thread.innerHTML = `
@@ -1031,6 +1541,9 @@ function renderCenter() {
 }
 
 function renderRightPanel() {
+  // Update body class for right sidebar visibility
+  body.classList.toggle("has-task-selected", mode === "tasks" && activeTaskId !== null);
+
   // In chats mode, the right panel is visually hidden via CSS.
   if (mode !== "tasks") return;
 
@@ -1112,6 +1625,7 @@ function addNewItem() {
   renderLeftList();
   renderCenter();
   renderRightPanel();
+  updateComposerVisibility();
 }
 
 function sendMessage() {
@@ -1122,12 +1636,197 @@ function sendMessage() {
   composerInput.value = "";
 
   // Optional: You can extend this to append message bubbles
-  // but for now it’s enough to confirm interactions.
+  // but for now it's enough to confirm interactions.
+}
+
+function attachWelcomeListeners() {
+  const welcomeInput = document.querySelector(".welcome-input");
+  const welcomeSend = document.querySelector(".welcome-send");
+  const welcomeSuggestions = document.querySelectorAll(".welcome-suggestion");
+  const welcomeActions = document.querySelectorAll(".welcome-action");
+  const welcomeFileInput = document.getElementById("welcomeFileInput");
+  const welcomeUploadBtn = document.getElementById("btnWelcomeUpload");
+  const welcomeVoiceBtn = document.getElementById("btnWelcomeVoice");
+
+  // Handle file upload button click
+  if (welcomeUploadBtn && welcomeFileInput) {
+    welcomeUploadBtn.addEventListener("click", () => {
+      welcomeFileInput.click();
+    });
+  }
+
+  // Handle file selection
+  if (welcomeFileInput) {
+    welcomeFileInput.addEventListener("change", (e) => {
+      const files = e.target.files;
+      if (files.length > 0) {
+        // Prototype: just log the files
+        console.log("Files selected:", Array.from(files).map(f => f.name));
+        // In a real implementation, you would handle file upload here
+      }
+    });
+  }
+
+  // Handle voice input button click
+  if (welcomeVoiceBtn) {
+    welcomeVoiceBtn.addEventListener("click", () => {
+      // Prototype: just log the action
+      console.log("Voice input clicked");
+      // In a real implementation, you would start voice recognition here
+    });
+  }
+
+  // Handle input submission
+  function handleWelcomeSubmit() {
+    const val = welcomeInput?.value.trim();
+    if (!val) return;
+
+    // Create new chat with user's message
+    const id = `c${chats.length + 1}`;
+    chats.unshift({
+      id,
+      title: val.length > 40 ? val.substring(0, 40) + "..." : val,
+      meta: "Just now",
+    });
+    activeChatId = id;
+
+    // Transition to Chats mode
+    setMode("chats");
+  }
+
+  if (welcomeSend) {
+    welcomeSend.addEventListener("click", handleWelcomeSubmit);
+  }
+
+  if (welcomeInput) {
+    welcomeInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        handleWelcomeSubmit();
+      }
+    });
+  }
+
+  // Handle suggested prompt clicks
+  welcomeSuggestions.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (welcomeInput) {
+        welcomeInput.value = btn.textContent;
+        welcomeInput.focus();
+      }
+    });
+  });
+
+  // Handle action button clicks
+  welcomeActions.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const action = btn.dataset.action;
+      if (action === "chats") {
+        activeChatId = null;  // Don't auto-select, show default state
+        setMode("chats");
+      } else if (action === "tasks") {
+        activeTaskId = null;  // Don't auto-select, show default state
+        setMode("tasks");
+        updateComposerVisibility();
+      }
+    });
+  });
+
+  // Handle task preview card clicks
+  const taskPreviewCards = document.querySelectorAll(".task-preview-card");
+  taskPreviewCards.forEach((card) => {
+    card.addEventListener("click", () => {
+      const taskId = card.dataset.taskId;
+      if (taskId) {
+        activeTaskId = taskId;
+        setMode("tasks");
+        updateComposerVisibility();
+      }
+    });
+  });
+
+  // Carousel navigation functionality
+  const carouselContainer = document.querySelector(".task-summary-preview");
+  const prevBtn = document.querySelector(".carousel-nav-btn.prev");
+  const nextBtn = document.querySelector(".carousel-nav-btn.next");
+
+  if (carouselContainer && prevBtn && nextBtn) {
+    // Function to update button states based on scroll position
+    function updateCarouselButtons() {
+      const { scrollLeft, scrollWidth, clientWidth } = carouselContainer;
+      const isAtStart = scrollLeft <= 0;
+      const isAtEnd = scrollLeft >= scrollWidth - clientWidth - 1; // -1 for rounding errors
+
+      prevBtn.disabled = isAtStart;
+      nextBtn.disabled = isAtEnd;
+    }
+
+    // Scroll event listener to update button states
+    carouselContainer.addEventListener("scroll", updateCarouselButtons);
+
+    // Previous button click handler
+    prevBtn.addEventListener("click", () => {
+      const cardWidth = 320; // Match CSS width
+      const gap = 16; // Match CSS gap
+      const scrollAmount = cardWidth + gap;
+      carouselContainer.scrollBy({
+        left: -scrollAmount,
+        behavior: "smooth"
+      });
+    });
+
+    // Next button click handler
+    nextBtn.addEventListener("click", () => {
+      const cardWidth = 320; // Match CSS width
+      const gap = 16; // Match CSS gap
+      const scrollAmount = cardWidth + gap;
+      carouselContainer.scrollBy({
+        left: scrollAmount,
+        behavior: "smooth"
+      });
+    });
+
+    // Initialize button states
+    updateCarouselButtons();
+
+    // Update on resize (in case cards become visible/hidden)
+    window.addEventListener("resize", updateCarouselButtons);
+  }
 }
 
 btnChats.addEventListener("click", () => setMode("chats"));
 btnTasks.addEventListener("click", () => setMode("tasks"));
 btnNewItem.addEventListener("click", addNewItem);
+
+// Composer file upload and voice input handlers
+const composerFileInput = document.getElementById("composerFileInput");
+const composerUploadBtn = document.getElementById("btnComposerUpload");
+const composerVoiceBtn = document.getElementById("btnComposerVoice");
+
+if (composerUploadBtn && composerFileInput) {
+  composerUploadBtn.addEventListener("click", () => {
+    composerFileInput.click();
+  });
+}
+
+if (composerFileInput) {
+  composerFileInput.addEventListener("change", (e) => {
+    const files = e.target.files;
+    if (files.length > 0) {
+      // Prototype: just log the files
+      console.log("Files selected:", Array.from(files).map(f => f.name));
+      // In a real implementation, you would handle file upload here
+    }
+  });
+}
+
+if (composerVoiceBtn) {
+  composerVoiceBtn.addEventListener("click", () => {
+    // Prototype: just log the action
+    console.log("Voice input clicked");
+    // In a real implementation, you would start voice recognition here
+  });
+}
 
 btnSend.addEventListener("click", sendMessage);
 composerInput.addEventListener("keydown", (e) => {
@@ -1138,4 +1837,4 @@ composerInput.addEventListener("keydown", (e) => {
 });
 
 // Init
-setMode("chats");
+setMode("welcome");

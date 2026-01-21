@@ -1,0 +1,4 @@
+Drug Name,Generic Name,NDC,Member Count,Total Fills,Avg Cost per Fill,Total Annual Spend,Therapeutic Class,Indication
+Stelara,ustekinumab,57894015001,12,24,$30,450.00,$730,800.00,Interleukin Inhibitor,Psoriasis/IBD
+Enbrel,etanercept,58406000101,9,18,$31,200.00,$561,600.00,TNF Inhibitor,Rheumatoid Arthritis/Psoriasis
+Humira,adalimumab,00748271001,19,38,$29,800.00,$1,132,400.00,TNF Inhibitor,Rheumatoid Arthritis/IBD/Psoriasis

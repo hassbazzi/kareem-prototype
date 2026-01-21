@@ -16,7 +16,7 @@
   <link rel="stylesheet" href="./styles.css" />
 </head>
 
-<body class="mode-chats">
+<body class="mode-welcome">
   <!-- NAVIGATION BAR -->
   <nav class="navbar">
     <div class="navbar-container">
@@ -130,10 +130,13 @@
 
   <!-- NAVIGATION SIDEBAR -->
   <div class="nav-sidebar-container">
-    <aside 
-      id="nav-sidebar" 
+    <aside
+      id="nav-sidebar"
       class="nav-sidebar"
     >
+      <div class="nav-sidebar-header">
+        <span class="nav-sidebar-label">Applications</span>
+      </div>
       <nav class="nav-sidebar-nav">
         <ul class="nav-sidebar-list">
           
@@ -176,16 +179,29 @@
             </a>
           </li>
 
-          <!-- Case Management -->
+          <!-- Pharmacy Benefit Management -->
           <li class="nav-sidebar-item-wrapper">
             <a 
               href="#" 
               class="nav-sidebar-item"
             >
               <span class="nav-sidebar-icon">
-                <iconify-icon icon="lucide:briefcase"></iconify-icon>
+                <iconify-icon icon="lucide:shield-check"></iconify-icon>
               </span>
-              <span class="nav-sidebar-text">Case Management</span>
+              <span class="nav-sidebar-text">PBM</span>
+            </a>
+          </li>
+
+          <!-- Pharmacy Management System -->
+          <li class="nav-sidebar-item-wrapper">
+            <a 
+              href="#" 
+              class="nav-sidebar-item"
+            >
+              <span class="nav-sidebar-icon">
+                <iconify-icon icon="lucide:database"></iconify-icon>
+              </span>
+              <span class="nav-sidebar-text">Pharmacy Management</span>
             </a>
           </li>
 
@@ -199,6 +215,19 @@
                 <iconify-icon icon="lucide:dollar-sign"></iconify-icon>
               </span>
               <span class="nav-sidebar-text">Financial Management</span>
+            </a>
+          </li>
+
+          <!-- Case Management -->
+          <li class="nav-sidebar-item-wrapper">
+            <a 
+              href="#" 
+              class="nav-sidebar-item"
+            >
+              <span class="nav-sidebar-icon">
+                <iconify-icon icon="lucide:briefcase"></iconify-icon>
+              </span>
+              <span class="nav-sidebar-text">Case Management</span>
             </a>
           </li>
 
@@ -227,11 +256,12 @@
 
       <div class="sidebar-section">
         <div class="sidebar-section-title">
-          <span id="leftTitle">Chats</span>
-
-          <button id="btnNewItem" class="icon-btn" type="button" aria-label="New Item">
-            <span class="icon">+</span>
-          </button>
+          <div class="sidebar-section-title-group">
+            <span id="leftTitle">Chats</span>
+            <button id="btnNewItem" class="icon-btn" type="button" aria-label="New Item">
+              <span class="icon">+</span>
+            </button>
+          </div>
         </div>
 
         <div id="leftList" class="list"></div>
@@ -266,7 +296,14 @@
 
       <footer class="composer">
         <div class="composer-inner">
+          <input id="composerFileInput" type="file" style="display: none;" multiple />
           <input id="composerInput" class="composer-input" type="text" placeholder="Message Kareem…" />
+          <button id="btnComposerUpload" class="composer-icon-btn" type="button" aria-label="Upload file" title="Upload file">
+            <iconify-icon icon="lucide:paperclip"></iconify-icon>
+          </button>
+          <button id="btnComposerVoice" class="composer-icon-btn" type="button" aria-label="Voice input" title="Voice input">
+            <iconify-icon icon="lucide:mic"></iconify-icon>
+          </button>
           <button id="btnSend" class="btn btn-primary composer-send" type="button" aria-label="Send">
             Send
           </button>
